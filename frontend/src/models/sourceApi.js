@@ -27,7 +27,17 @@ export const getSourcesApi = () => request('');
 
 export const getSourceApi = (id) => request(`/${encodeURIComponent(id)}`);
 
-export const updateSourceApi = (id, payload) => request(`/${encodeURIComponent(id)}`, {
+// The PDF becomes a draft source (text only, the file is not stored).
+export const uploadPdfSourceApi = (file, { title_fi, title_en, category } = {}) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (title_fi) formData.append('title_fi', title_fi);
+  if (title_en) formData.append('title_en', title_en);
+  if (category) formData.append('category', category);
+  return request('/pdf', { method: 'POST', body: formData });
+};
+
+export const updateSourceApi =(id, payload) => request(`/${encodeURIComponent(id)}`, {
   method: 'PUT',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(payload),

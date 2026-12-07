@@ -5,6 +5,7 @@ import { getTopLawsApi } from '../../models/adminApi';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SourceAdminList } from '../components/SourceAdminList';
 import { SourceEditor } from '../components/SourceEditor';
+import { PdfUploadForm } from '../components/PdfUploadForm';
 import { useSourceAdminViewModel } from '../../viewModels/useSourceAdminViewModel';
 
 export const Admin = ({ authViewModel }) => {
@@ -75,7 +76,10 @@ export const Admin = ({ authViewModel }) => {
               onClose={sourceVm.closeSource}
             />
           ) : (
-            <SourceAdminList vm={sourceVm} lang={lang} />
+            <>
+              <PdfUploadForm isUploading={sourceVm.isUploading} onUpload={sourceVm.uploadPdf} />
+              <SourceAdminList vm={sourceVm} lang={lang} />
+            </>
           )}
         </section>
       </div>

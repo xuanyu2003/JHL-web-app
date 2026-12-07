@@ -5,11 +5,11 @@ const {
 } = require('./helpers');
 
 const ADMIN_ROUTES = [
-  ['post', '/api/law-sources/upload'],
-  ['delete', '/api/law-sources/upload'],
   ['get', '/api/admin/top-laws'],
   ['get', '/api/sources'],
+  ['get', '/api/sources/any-id'],
   ['put', '/api/sources/any-id'],
+  ['post', '/api/sources/pdf'],
 ];
 
 describe('admin role', () => {
@@ -39,8 +39,8 @@ describe('admin role', () => {
     assert.equal(res.status, 200);
   });
 
-  it('lets an admin reach the delete endpoint (validation, not 403)', async () => {
-    const res = await request(app).delete('/api/law-sources/upload').set(authHeader(adminUser)).send({});
+  it('lets an admin reach the PDF endpoint (validation, not 403)', async () => {
+    const res = await request(app).post('/api/sources/pdf').set(authHeader(adminUser));
     assert.notEqual(res.status, 403);
     assert.notEqual(res.status, 401);
   });

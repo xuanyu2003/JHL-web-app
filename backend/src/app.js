@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const path = require('path');
 require('dotenv').config();
 
 const { verifyToken } = require('./middleware/authMiddleware');
@@ -10,7 +9,6 @@ const userRoutes = require('./routes/userRoutes');
 const claudeRoutes = require('./routes/claudeRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const folderRoutes = require('./routes/folderRoutes');
-const lawSourceRoutes = require('./routes/lawSourceRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const sourceRoutes = require('./routes/sourceRoutes');
 
@@ -31,25 +29,10 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options(/(.*)/,  cors(corsOptions));
 
-// Source edits carry up to MAX_SOURCE_CHARS (100k chars, multi-byte Finnish):
-// allow a larger body only there. Parsed bodies are skipped by the global parser.
-app.use('/api/sources', express.json({ limit: '1mb' }));
-app.use(express.json());
-// Uploaded source PDFs. Only .pdf files are served, always as application/pdf
-// with nosniff, so a disguised HTML/JS upload can never run in the browser.
-app.use(
-  '/uploads',
-  (req, res, next) => {
-    if (!req.path.toLowerCase().endsWith('.pdf')) {
-      return res.status(404).json({ error: 'Not found' });
-    }
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    next();
-  },
-  express.static(path.join(__dirname, '../uploads'), {
-    setHeaders: (res) => res.setHeader('Content-Type', 'application/pdf'),
-  })
-);
+// Source edits carry up to MAX_SOURCE_CHARS (100k multi-byte chars), so /api/sources
+// gets its own 1 MB parser that runs only after the admin check (see below).
+const defaultJson = express.json();
+app.use((req, res, next) => (req.path.startsWith('/api/sources') ? next() : defaultJson(req, res, next)));
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -62,9 +45,8 @@ app.use('/api/claude', claudeRoutes);
 app.use('/api/chats', verifyToken, chatRoutes);
 app.use('/api/folders', verifyToken, folderRoutes);
 // Admin only (Firebase custom claim admin: true)
-app.use('/api/law-sources', verifyToken, requireAdmin, lawSourceRoutes);
 app.use('/api/admin', verifyToken, requireAdmin, adminRoutes);
-app.use('/api/sources', verifyToken, requireAdmin, sourceRoutes);
+app.use('/api/sources', verifyToken, requireAdmin, express.json({ limit: '1mb' }), sourceRoutes);
 
 // Unknown routes: JSON 404 instead of Express's default HTML page.
 app.use((req, res) => {

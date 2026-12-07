@@ -108,7 +108,9 @@
       "Terveyspalvelut": "Terveyspalvelut",
       "Other Documents": "Muut asiakirjat",
       "Muut": "Muut"
-    }
+    },
+    "pdf_moved": "PDF-lähteet lisätään Hallinta-sivulla.",
+    "manage_sources": "Hallitse lähteitä"
   },
   "chatbot": {
     "title": "Lakiavustaja",
@@ -175,6 +177,16 @@
     "saved": "Lähde tallennettu",
     "save_failed": "Tallennus epäonnistui",
     "conflict": "Joku muu tallensi lähteen sillä välin. Uusin versio ladattiin – tee muutoksesi uudelleen.",
-    "too_large": "Sisältö on liian pitkä (enintään {{max}} merkkiä)."
+    "too_large": "Sisältö on liian pitkä (enintään {{max}} merkkiä).",
+    "pdf_title": "Lataa PDF luonnokseksi",
+    "pdf_help": "PDF:stä tallennetaan vain teksti (enintään 10 Mt). Lähde tallentuu luonnokseksi: tarkista teksti editorissa ja vaihda tila aktiiviseksi, jolloin chat alkaa käyttää sitä.",
+    "pdf_title_placeholder": "Oletus: tiedoston nimi",
+    "pdf_upload": "Lataa PDF",
+    "pdf_uploading": "Ladataan ja luetaan tekstiä...",
+    "pdf_uploaded": "PDF tallennettu luonnokseksi – tarkista teksti",
+    "pdf_invalid": "Tiedosto ei ole kelvollinen PDF.",
+    "pdf_too_large": "Tiedosto tai sen teksti on liian suuri (enintään 10 Mt ja 100 000 merkkiä).",
+    "pdf_scanned": "PDF:stä ei löytynyt tekstiä – se on todennäköisesti skannattu kuva.",
+    "pdf_failed": "PDF:n lataus epäonnistui"
   }
 }

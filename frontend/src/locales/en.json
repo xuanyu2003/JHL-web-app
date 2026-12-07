@@ -108,7 +108,9 @@
       "Terveyspalvelut": "Health Services",
       "Other Documents": "Other Documents",
       "Muut": "Other"
-    }
+    },
+    "pdf_moved": "PDF sources are added on the Admin page.",
+    "manage_sources": "Manage sources"
   },
   "chatbot": {
     "title": "Legal Chatbot",
@@ -173,6 +175,16 @@
     "saved": "Source saved",
     "save_failed": "Saving failed",
     "conflict": "Someone else saved this source meanwhile. The latest version was loaded – please redo your changes.",
-    "too_large": "Content is too long (max {{max}} characters)."
+    "too_large": "Content is too long (max {{max}} characters).",
+    "pdf_title": "Upload a PDF as a draft",
+    "pdf_help": "Only the text of the PDF is stored (max 10 MB). The source is saved as a draft: check the text in the editor and set the status to active so the chat starts using it.",
+    "pdf_title_placeholder": "Default: file name",
+    "pdf_upload": "Upload PDF",
+    "pdf_uploading": "Uploading and reading text...",
+    "pdf_uploaded": "PDF saved as a draft – please review the text",
+    "pdf_invalid": "The file is not a valid PDF.",
+    "pdf_too_large": "The file or its text is too large (max 10 MB and 100,000 characters).",
+    "pdf_scanned": "No text found in the PDF – it is probably a scanned image.",
+    "pdf_failed": "PDF upload failed"
   }
 }

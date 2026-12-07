@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { getSourcesApi, getSourceApi, updateSourceApi } from '../models/sourceApi';
+import { getSourcesApi, getSourceApi, updateSourceApi, uploadPdfSourceApi } from '../models/sourceApi';
 
-export const MAX_SOURCE_CHARS = 100000; // same limit as the backend (validation/sourceInput.js)
+// Same limits as the backend (validation/sourceInput.js, services/pdfSourceService.js).
+export const MAX_SOURCE_CHARS = 100000;
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 // Admin source management: list, search, open and save a source.
 export const useSourceAdminViewModel = () => {
@@ -14,6 +16,7 @@ export const useSourceAdminViewModel = () => {
   const [selected, setSelected] = useState(null);
   const [isOpening, setIsOpening] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const { t } = useTranslation();
 
   const loadSources = useCallback(async () => {
@@ -83,6 +86,34 @@ export const useSourceAdminViewModel = () => {
     }
   }, [selected, isSaving, openSource, t]);
 
+  // Uploads a PDF as a draft and opens it in the editor for review.
+  const uploadPdf = useCallback(async (file, meta) => {
+    if (!file || isUploading) return false;
+    if (file.size > MAX_PDF_BYTES) {
+      setError(t('source_admin.pdf_too_large'));
+      return false;
+    }
+    setIsUploading(true);
+    setError('');
+    try {
+      const draft = await uploadPdfSourceApi(file, meta);
+      setSources((prev) => [{ ...draft, content: undefined }, ...prev]);
+      setSelected(draft);
+      toast.success(t('source_admin.pdf_uploaded'));
+      return true;
+    } catch (err) {
+      const messages = {
+        400: t('source_admin.pdf_invalid'),
+        413: t('source_admin.pdf_too_large'),
+        422: t('source_admin.pdf_scanned'),
+      };
+      setError(messages[err.status] || err.message || t('source_admin.pdf_failed'));
+      return false;
+    } finally {
+      setIsUploading(false);
+    }
+  }, [isUploading, t]);
+
   const filteredSources = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return sources;
@@ -96,6 +127,7 @@ export const useSourceAdminViewModel = () => {
     isLoading,
     isOpening,
     isSaving,
+    isUploading,
     error,
     search,
     setSearch,
@@ -104,5 +136,6 @@ export const useSourceAdminViewModel = () => {
     openSource,
     closeSource,
     saveSource,
+    uploadPdf,
   };
 };

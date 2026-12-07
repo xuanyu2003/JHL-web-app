@@ -5,10 +5,8 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { Navbar } from '../components/Navbar';
 import { Button } from '../components/Button';
-import { uploadLawSourceFileApi, deleteLawSourceFileApi } from '../../models/lawSourceApi';
+import { Link } from 'react-router-dom';
 import colors from '../../config/colors';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
 
 const buildCategoriesFromFirestore = (docs, tesLinks = {}) => {
   const categoryMap = {};
@@ -41,19 +39,18 @@ const buildCategoriesFromFirestore = (docs, tesLinks = {}) => {
         });
       }
     } else {
-      const rawUrl = data.fileUrl || data.url || '';
-      const isPdf = Boolean(data.fileUrl) || rawUrl.startsWith('/uploads/');
-      // Muuta relatiivinen /uploads/-polku täydeksi URL:ksi
-      const fullUrl = rawUrl.startsWith('/uploads/') ? `${API_URL}${rawUrl}` : rawUrl;
+      // Uploaded PDFs are no longer stored as files (only their text), so old
+      // /uploads/ links would be dead: show no link for them.
+      const rawUrl = data.url || data.fileUrl || '';
+      const url = rawUrl.startsWith('/uploads/') ? '' : rawUrl;
 
       categoryMap[cat].sources.push({
         id: doc.id,
-        type: isPdf ? 'file' : 'link',
+        type: 'link',
         title: data.title || doc.id,
-        title_en: data.title || doc.id,
-        title_fi: data.title || doc.id,
-        url: fullUrl,
-        rawUrl, // säilytetään alkuperäinen poistoa varten
+        title_en: data.title_en || data.title || doc.id,
+        title_fi: data.title_fi || data.title || doc.id,
+        url,
       });
     }
   });
@@ -72,8 +69,6 @@ export const LawSources = ({ authViewModel }) => {
   const [newCategoryTitle, setNewCategoryTitle] = useState('');
   const [sourceDrafts, setSourceDrafts] = useState({});
   const [collapsedCategories, setCollapsedCategories] = useState({});
-  const [uploadingFiles, setUploadingFiles] = useState({});
-  const [uploadErrors, setUploadErrors] = useState({});
   const addCategoryRef = useRef(null);
   const sourceDraftRefs = useRef({});
   const { t, i18n } = useTranslation();
@@ -153,26 +148,7 @@ export const LawSources = ({ authViewModel }) => {
     setCategories((prev) => prev.filter((category) => category.id !== categoryId));
   };
 
-  const handleDeleteSource = async (categoryId, sourceId) => {
-    const targetSource = categories
-      .find((category) => category.id === categoryId)
-      ?.sources.find((source) => source.id === sourceId);
-
-    // Käytä rawUrl poistoon (relatiivinen polku)
-    const deleteUrl = targetSource?.rawUrl || targetSource?.url || '';
-    if (deleteUrl.includes('/uploads/')) {
-      try {
-        // Lähetä vain polku-osa backendille
-        const urlPath = deleteUrl.startsWith('http')
-          ? new URL(deleteUrl).pathname
-          : deleteUrl;
-        await deleteLawSourceFileApi(urlPath);
-      } catch (error) {
-        toast.error(error.message || 'Failed to delete uploaded file');
-        return;
-      }
-    }
-
+  const handleDeleteSource = (categoryId, sourceId) => {
     setCategories((prev) => prev.map((category) => {
       if (category.id !== categoryId) return category;
       return { ...category, sources: category.sources.filter((source) => source.id !== sourceId) };
@@ -182,13 +158,13 @@ export const LawSources = ({ authViewModel }) => {
   const handleOpenSourceDraft = (categoryId) => {
     setSourceDrafts((prev) => ({
       ...prev,
-      [categoryId]: { open: true, title: '', url: '', fileName: '', fileUrl: '' }
+      [categoryId]: { open: true, title: '', url: '' }
     }));
   };
 
   const isSourceDraftEmpty = (draft) => {
     if (!draft) return true;
-    return !draft.title?.trim() && !draft.url?.trim() && !draft.fileName && !draft.fileUrl;
+    return !draft.title?.trim() && !draft.url?.trim();
   };
 
   useEffect(() => {
@@ -218,74 +194,27 @@ export const LawSources = ({ authViewModel }) => {
   const handleSourceDraftChange = (categoryId, field, value) => {
     setSourceDrafts((prev) => ({
       ...prev,
-      [categoryId]: {
-        ...prev[categoryId],
-        [field]: value,
-        ...(field === 'url' && value.trim() ? { fileName: '', fileUrl: '', file: null } : {})
-      }
+      [categoryId]: { ...prev[categoryId], [field]: value }
     }));
   };
 
-  const handleFileSelect = (categoryId, file) => {
-    if (!file) return;
-    const fileUrl = URL.createObjectURL(file);
-    setSourceDrafts((prev) => ({
-      ...prev,
-      [categoryId]: { ...prev[categoryId], url: '', fileName: file.name, fileUrl, file }
-    }));
-  };
-
-  const handleClearFile = (categoryId) => {
-    setSourceDrafts((prev) => ({
-      ...prev,
-      [categoryId]: { ...prev[categoryId], fileName: '', fileUrl: '', file: null }
-    }));
-  };
-
-  const handleAddSource = async (categoryId) => {
+  // PDF sources are uploaded on the admin page (stored as drafts there).
+  const handleAddSource = (categoryId) => {
     const draft = sourceDrafts[categoryId];
     if (!draft) return;
     const title = draft.title.trim();
     const url = draft.url.trim();
-    const file = draft.file;
-    if (!title && !draft.fileName) return;
-    if (!url && !file) return;
+    if (!title || !url) return;
 
-    let sourceUrl = url;
-    let uploadResult = null;
-    try {
-      setUploadErrors((prev) => ({ ...prev, [categoryId]: '' }));
-      if (file) {
-        setUploadingFiles((prev) => ({ ...prev, [categoryId]: true }));
-        // Lähetä kategoria uploadiin mukaan
-        uploadResult = await uploadLawSourceFileApi(file, categoryId);
-        sourceUrl = uploadResult.fileUrl;
-      }
-
-      const source = {
-        id: file ? uploadResult.id || Date.now().toString() : Date.now(),
-        type: url ? 'link' : 'file',
-        title: title || draft.fileName,
-        title_en: title || draft.fileName,
-        title_fi: title || draft.fileName,
-        url: sourceUrl,
-        rawUrl: uploadResult?.rawFileUrl || sourceUrl,
-      };
-
-      setCategories((prev) => prev.map((category) => {
-        if (category.id !== categoryId) return category;
-        return { ...category, sources: [...category.sources, source] };
-      }));
-      setSourceDrafts((prev) => ({
-        ...prev,
-        [categoryId]: { open: false, title: '', url: '', fileName: '', fileUrl: '', file: null }
-      }));
-      if (file) toast.success('PDF uploaded successfully');
-    } catch (error) {
-      setUploadErrors((prev) => ({ ...prev, [categoryId]: error.message || 'Upload failed' }));
-    } finally {
-      setUploadingFiles((prev) => ({ ...prev, [categoryId]: false }));
-    }
+    const source = { id: Date.now(), type: 'link', title, title_en: title, title_fi: title, url };
+    setCategories((prev) => prev.map((category) => {
+      if (category.id !== categoryId) return category;
+      return { ...category, sources: [...category.sources, source] };
+    }));
+    setSourceDrafts((prev) => ({
+      ...prev,
+      [categoryId]: { open: false, title: '', url: '' }
+    }));
   };
 
   const renderSource = (categoryId, source) => (
@@ -412,9 +341,6 @@ export const LawSources = ({ authViewModel }) => {
                               style={{ backgroundColor: colors.lightGrey }}
                             >
                               {(() => {
-                                const hasFile = Boolean(draft.fileName);
-                                const hasLink = Boolean(draft.url?.trim());
-                                const isUploading = Boolean(uploadingFiles[category.id]);
                                 return (
                                   <>
                                     <div className="flex items-center gap-5">
@@ -426,39 +352,25 @@ export const LawSources = ({ authViewModel }) => {
                                         className="flex-1 rounded-full px-4 py-2 text-xs outline-none"
                                         style={{ backgroundColor: colors.white, color: colors.black }}
                                       />
-                                      <button type="button" onClick={() => handleAddSource(category.id)} disabled={isUploading} className="text-xs rounded-full px-4 py-2" style={{ backgroundColor: colors.darkGrey, color: colors.white, opacity: isUploading ? 0.6 : 1 }}>
-                                        {isUploading ? 'Uploading…' : t('law_sources.add')}
+                                      <button type="button" onClick={() => handleAddSource(category.id)} className="text-xs rounded-full px-4 py-2" style={{ backgroundColor: colors.darkGrey, color: colors.white }}>
+                                        {t('law_sources.add')}
                                       </button>
                                     </div>
-                                    {uploadErrors[category.id] && (
-                                      <div className="mt-2 text-xs" style={{ color: '#c53030' }}>{uploadErrors[category.id]}</div>
-                                    )}
                                     <div className="my-3 border-b" style={{ borderColor: colors.grey }} />
                                     <div className="flex items-center gap-5">
                                       <span className="text-xs w-[72px]" style={{ color: colors.darkGrey }}>{t('law_sources.source_url')}</span>
-                                      {hasFile ? (
-                                        <>
-                                          <a href={draft.fileUrl} target="_blank" rel="noreferrer" className="text-xs underline" style={{ color: colors.link }}>{draft.fileName}</a>
-                                          <button type="button" onClick={() => handleClearFile(category.id)} className="text-xs" style={{ color: colors.darkGrey }}>✕</button>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <input
-                                            value={draft.url}
-                                            onChange={(event) => handleSourceDraftChange(category.id, 'url', event.target.value)}
-                                            placeholder={t('law_sources.source_url_placeholder')}
-                                            className="flex-1 rounded-full px-4 py-2 text-xs outline-none"
-                                            style={{ backgroundColor: colors.white, color: colors.black }}
-                                          />
-                                          {!hasLink && (
-                                            <label className="text-xs rounded-full px-6 py-2 cursor-pointer" style={{ backgroundColor: colors.grey, color: colors.darkGrey }}>
-                                              {t('law_sources.upload_file')}
-                                              <input type="file" accept="application/pdf" className="hidden" onChange={(event) => handleFileSelect(category.id, event.target.files?.[0])} />
-                                            </label>
-                                          )}
-                                        </>
-                                      )}
+                                      <input
+                                        value={draft.url}
+                                        onChange={(event) => handleSourceDraftChange(category.id, 'url', event.target.value)}
+                                        placeholder={t('law_sources.source_url_placeholder')}
+                                        className="flex-1 rounded-full px-4 py-2 text-xs outline-none"
+                                        style={{ backgroundColor: colors.white, color: colors.black }}
+                                      />
                                     </div>
+                                    <p className="mt-3 text-xs" style={{ color: colors.darkGrey }}>
+                                      {t('law_sources.pdf_moved')}{' '}
+                                      <Link to="/admin" className="underline" style={{ color: colors.link }}>{t('law_sources.manage_sources')}</Link>
+                                    </p>
                                   </>
                                 );
                               })()}

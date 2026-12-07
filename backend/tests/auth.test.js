@@ -20,8 +20,9 @@ const PROTECTED_ROUTES = [
   ['get', '/api/folders'],
   ['put', '/api/folders/some-folder'],
   ['delete', '/api/folders/some-folder'],
-  ['post', '/api/law-sources/upload'],
-  ['delete', '/api/law-sources/upload'],
+  ['get', '/api/sources'],
+  ['put', '/api/sources/x'],
+  ['post', '/api/sources/pdf'],
   ['get', '/api/admin/top-laws'],
 ];
 
