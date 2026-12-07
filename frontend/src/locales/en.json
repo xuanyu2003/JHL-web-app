@@ -153,6 +153,26 @@
     "edit": "Edit",
     "back": "Back to list",
     "status_active": "Active",
-    "status_draft": "Draft"
+    "status_draft": "Draft",
+    "title_fi": "Title (Finnish)",
+    "title_en": "Title (English)",
+    "category": "Category",
+    "status": "Status",
+    "content": "Content",
+    "char_count": "{{count}} / {{max}} characters",
+    "version": "version {{version}}",
+    "last_edited": "Last edited by {{who}}, {{when}}",
+    "never_edited": "Not edited with this tool",
+    "save": "Save",
+    "saving": "Saving...",
+    "confirm": "Confirm save",
+    "confirm_save": "Save the changes? They are used in chat answers immediately.",
+    "will_be_active": "The source will be used in chat.",
+    "will_be_draft": "The source will no longer be used in chat (draft).",
+    "cancel": "Cancel",
+    "saved": "Source saved",
+    "save_failed": "Saving failed",
+    "conflict": "Someone else saved this source meanwhile. The latest version was loaded – please redo your changes.",
+    "too_large": "Content is too long (max {{max}} characters)."
   }
 }

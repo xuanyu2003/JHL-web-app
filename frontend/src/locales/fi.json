@@ -155,6 +155,26 @@
     "edit": "Muokkaa",
     "back": "Takaisin listaan",
     "status_active": "Aktiivinen",
-    "status_draft": "Luonnos"
+    "status_draft": "Luonnos",
+    "title_fi": "Otsikko (suomi)",
+    "title_en": "Otsikko (englanti)",
+    "category": "Kategoria",
+    "status": "Tila",
+    "content": "Sisältö",
+    "char_count": "{{count}} / {{max}} merkkiä",
+    "version": "versio {{version}}",
+    "last_edited": "Viimeksi muokannut {{who}}, {{when}}",
+    "never_edited": "Ei muokattu tällä työkalulla",
+    "save": "Tallenna",
+    "saving": "Tallennetaan...",
+    "confirm": "Vahvista tallennus",
+    "confirm_save": "Tallennetaanko muutokset? Ne näkyvät chatin vastauksissa heti.",
+    "will_be_active": "Lähde otetaan käyttöön chatissa.",
+    "will_be_draft": "Lähde poistuu chatin käytöstä (luonnos).",
+    "cancel": "Peruuta",
+    "saved": "Lähde tallennettu",
+    "save_failed": "Tallennus epäonnistui",
+    "conflict": "Joku muu tallensi lähteen sillä välin. Uusin versio ladattiin – tee muutoksesi uudelleen.",
+    "too_large": "Sisältö on liian pitkä (enintään {{max}} merkkiä)."
   }
 }

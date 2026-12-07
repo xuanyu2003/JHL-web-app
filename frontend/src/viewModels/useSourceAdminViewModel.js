@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getSourcesApi, getSourceApi } from '../models/sourceApi';
+import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { getSourcesApi, getSourceApi, updateSourceApi } from '../models/sourceApi';
 
-// Admin source management: list, search and open a source for editing.
+export const MAX_SOURCE_CHARS = 100000; // same limit as the backend (validation/sourceInput.js)
+
+// Admin source management: list, search, open and save a source.
 export const useSourceAdminViewModel = () => {
   const [sources, setSources] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -9,6 +13,8 @@ export const useSourceAdminViewModel = () => {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
   const [isOpening, setIsOpening] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { t } = useTranslation();
 
   const loadSources = useCallback(async () => {
     setIsLoading(true);
@@ -38,7 +44,44 @@ export const useSourceAdminViewModel = () => {
     }
   }, []);
 
-  const closeSource = useCallback(() => setSelected(null), []);
+  const closeSource = useCallback(() => {
+    setSelected(null);
+    setError('');
+  }, []);
+
+  // Saves with the version that was loaded; 409 means someone else saved first.
+  const saveSource = useCallback(async (form) => {
+    if (!selected || isSaving) return false;
+    setIsSaving(true);
+    setError('');
+    try {
+      const payload = {
+        title_fi: form.title_fi,
+        title_en: form.title_en,
+        category: form.category,
+        status: form.status,
+        version: selected.version,
+      };
+      if (form.content !== selected.content) payload.content = form.content;
+      const saved = await updateSourceApi(selected.id, payload);
+      setSelected(saved);
+      setSources((prev) => prev.map((s) => (s.id === saved.id ? { ...s, ...saved, content: undefined } : s)));
+      toast.success(t('source_admin.saved'));
+      return true;
+    } catch (err) {
+      if (err.status === 409) {
+        await openSource(selected.id);
+        setError(t('source_admin.conflict'));
+      } else if (err.status === 413) {
+        setError(t('source_admin.too_large', { max: MAX_SOURCE_CHARS }));
+      } else {
+        setError(err.message || t('source_admin.save_failed'));
+      }
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }, [selected, isSaving, openSource, t]);
 
   const filteredSources = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -52,6 +95,7 @@ export const useSourceAdminViewModel = () => {
     totalCount: sources.length,
     isLoading,
     isOpening,
+    isSaving,
     error,
     search,
     setSearch,
@@ -59,5 +103,6 @@ export const useSourceAdminViewModel = () => {
     loadSources,
     openSource,
     closeSource,
+    saveSource,
   };
 };

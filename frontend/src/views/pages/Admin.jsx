@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getTopLawsApi } from '../../models/adminApi';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SourceAdminList } from '../components/SourceAdminList';
+import { SourceEditor } from '../components/SourceEditor';
 import { useSourceAdminViewModel } from '../../viewModels/useSourceAdminViewModel';
 
 export const Admin = ({ authViewModel }) => {
@@ -67,15 +68,12 @@ export const Admin = ({ authViewModel }) => {
           {sourceVm.isLoading ? (
             <LoadingSpinner message={t('source_admin.loading')} />
           ) : sourceVm.selected ? (
-            <div className="border rounded p-4">
-              <div className="flex justify-between items-center mb-2">
-                <h3 className="font-semibold">{lang === 'fi' ? sourceVm.selected.title_fi : sourceVm.selected.title_en}</h3>
-                <button type="button" className="text-[12px] underline" onClick={sourceVm.closeSource}>
-                  {t('source_admin.back')}
-                </button>
-              </div>
-              <pre className="whitespace-pre-wrap text-[12px] max-h-[400px] overflow-auto">{sourceVm.selected.content}</pre>
-            </div>
+            <SourceEditor
+              source={sourceVm.selected}
+              isSaving={sourceVm.isSaving}
+              onSave={sourceVm.saveSource}
+              onClose={sourceVm.closeSource}
+            />
           ) : (
             <SourceAdminList vm={sourceVm} lang={lang} />
           )}

@@ -31,6 +31,9 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options(/(.*)/,  cors(corsOptions));
 
+// Source edits carry up to MAX_SOURCE_CHARS (100k chars, multi-byte Finnish):
+// allow a larger body only there. Parsed bodies are skipped by the global parser.
+app.use('/api/sources', express.json({ limit: '1mb' }));
 app.use(express.json());
 // Uploaded source PDFs. Only .pdf files are served, always as application/pdf
 // with nosniff, so a disguised HTML/JS upload can never run in the browser.

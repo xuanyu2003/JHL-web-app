@@ -26,3 +26,9 @@ const request = async (path, options = {}) => {
 export const getSourcesApi = () => request('');
 
 export const getSourceApi = (id) => request(`/${encodeURIComponent(id)}`);
+
+export const updateSourceApi = (id, payload) => request(`/${encodeURIComponent(id)}`, {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(payload),
+});
