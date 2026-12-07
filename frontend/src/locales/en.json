@@ -143,5 +143,16 @@
     "no_folders": "No folders",
     "law_limit_warning": "You can select maximum of {{max}} laws.",
     "edit": "Edit"
+  },
+  "source_admin": {
+    "title": "Sources",
+    "loading": "Loading sources...",
+    "search_placeholder": "Search by title or category...",
+    "count": "Showing {{shown}} / {{total}} sources",
+    "empty": "No sources found.",
+    "edit": "Edit",
+    "back": "Back to list",
+    "status_active": "Active",
+    "status_draft": "Draft"
   }
 }

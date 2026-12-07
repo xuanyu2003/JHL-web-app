@@ -270,6 +270,7 @@ const askClaude = async (question, selectedLaws = [], conversationHistory = [], 
 };
 
 // HAIKU — lähteiden valinta
+const MAX_SELECTED_SOURCES = 4;
 const selectRelevantSources = async (question, sources) => {
   if (!sources || sources.length === 0) return [];
 
@@ -296,10 +297,13 @@ const selectRelevantSources = async (question, sources) => {
     const cleaned = text.replace(/```json|```/g, '').trim();
     const indices = JSON.parse(cleaned);
 
-    if (!Array.isArray(indices)) return [sources[0]];
+    // An unusable answer means "nothing selected": the answer then says no source
+    // was found instead of guessing from unrelated sources.
+    if (!Array.isArray(indices)) return [];
 
-    const selected = indices
-      .filter(i => Number.isInteger(i) && i >= 1 && i <= sources.length)
+    const validIndices = indices.filter(i => Number.isInteger(i) && i >= 1 && i <= sources.length);
+    const selected = [...new Set(validIndices)]
+      .slice(0, MAX_SELECTED_SOURCES)
       .map(i => sources[i - 1]);
 
     // Never log the question itself: it may contain personal data.
@@ -309,7 +313,7 @@ const selectRelevantSources = async (question, sources) => {
 
   } catch (err) {
     console.error("selectRelevantSources failed:", err.message);
-    return sources.slice(0, 2);
+    return [];
   }
 };
 

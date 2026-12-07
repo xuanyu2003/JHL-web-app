@@ -5,46 +5,24 @@ const { validateClaudeRequest } = require('../validation/claudeRequest');
 const MAX_CHARS_PER_DOC = 140000; // Rajataan yksittäisen dokumentin pituus, jotta mahtuu Haikun kontekstiin
 const MAX_TOTAL_CHARS = 200000;
 
-// Firestore in-memory cache
-const docCache = new Map();
+// Builds the prompt text of one source. Uses the already loaded snapshot data,
+// so an admin edit is used in the very next answer (no stale in-memory cache).
+const buildSourceText = (data) => {
+  if (!data || !data.content) return null;
+  const title = data.title_fi || data.title || '';
+  const content = data.content.slice(0, MAX_CHARS_PER_DOC);
+  if (data.type === 'tes_chunk') return `### ${title}
+${content}`;
+  return `### ${title}
+URL: ${data.url || ''}
 
-const fetchSingleSource = async (selected) => {
-  if (selected.type === 'tes_chunk') {
-    const cacheKey = `chunk:${selected.id}`;
-    if (docCache.has(cacheKey)) {
-      console.log("Cache hit:", cacheKey);
-      return docCache.get(cacheKey);
-    }
-    const doc = await db.collection('lawSources').doc(selected.id).get();
-    const texts = [];
-    if (doc.exists && doc.data().content) {
-      const data = doc.data();
-      const content = (data.content || "").slice(0, MAX_CHARS_PER_DOC);
-      texts.push(`### ${data.title}\n${content}`);
-    }
-    docCache.set(cacheKey, texts);
-    return texts;
-  }
-
-  const cacheKey = `law:${selected.id}`;
-  if (docCache.has(cacheKey)) {
-    console.log("Cache hit:", cacheKey);
-    return docCache.get(cacheKey);
-  }
-  const doc = await db.collection('lawSources').doc(selected.id).get();
-  const texts = [];
-  if (doc.exists && doc.data().content) {
-    const data = doc.data();
-    const content = (data.content || "").slice(0, MAX_CHARS_PER_DOC);
-    texts.push(`### ${data.title}\nURL: ${data.url || ''}\n\n${content}`);
-  }
-  docCache.set(cacheKey, texts);
-  return texts;
+${content}`;
 };
 
-const fetchLawTexts = async (selectedSources) => {
-  const results = await Promise.all(selectedSources.map(s => fetchSingleSource(s)));
-  const allTexts = results.flat();
+const fetchLawTexts = (selectedSources, dataById) => {
+  const allTexts = selectedSources
+    .map((s) => buildSourceText(dataById.get(s.id)))
+    .filter(Boolean);
 
   let total = 0;
   const filtered = allTexts.filter(text => {
@@ -77,7 +55,9 @@ const claudeController = async (req, res) => {
       .where('active', '==', true)
       .get();
 
-    const allDocs = snapshot.docs;
+    // Sorted by id so the source list (and prompt) is deterministic.
+    const allDocs = [...snapshot.docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const dataById = new Map(allDocs.map((doc) => [doc.id, doc.data()]));
 
     // SSE headerit
     res.setHeader('Content-Type', 'text/event-stream');
@@ -90,7 +70,7 @@ const claudeController = async (req, res) => {
       .filter(doc => doc.data().api_context)
       .map(doc => ({
         id: doc.id,
-        title: doc.data().title,
+        title: doc.data().title_fi || doc.data().title,
         type: doc.data().type,
         parent: doc.data().parent || null,
         category: doc.data().category,
@@ -123,7 +103,7 @@ const claudeController = async (req, res) => {
     const selectedSources = await selectRelevantSources(question, sourcesToSearch);
     console.log("Selected sources:", selectedSources.map(s => s.title || s.parent));
 
-    const { texts: lawTexts, truncated } = await fetchLawTexts(selectedSources);
+    const { texts: lawTexts, truncated } = fetchLawTexts(selectedSources, dataById);
     console.log("Total law text chunks:", lawTexts.length);
 
     const selectedSourcesMeta = selectedSources.map(s => ({

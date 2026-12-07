@@ -3,9 +3,13 @@ import { Navbar } from '../components/Navbar';
 import { useEffect, useState } from 'react';
 import { getTopLawsApi } from '../../models/adminApi';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { SourceAdminList } from '../components/SourceAdminList';
+import { useSourceAdminViewModel } from '../../viewModels/useSourceAdminViewModel';
 
 export const Admin = ({ authViewModel }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.startsWith('fi') ? 'fi' : 'en';
+  const sourceVm = useSourceAdminViewModel();
   const [topLaws, setTopLaws] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -54,6 +58,28 @@ export const Admin = ({ authViewModel }) => {
             )}
           </div>
         )}
+
+        <section className="mt-12" data-testid="source-admin">
+          <h2 className="text-[18px] font-bold text-black mb-4">{t('source_admin.title')}</h2>
+          {sourceVm.error && (
+            <p className="mb-4 text-[12px] text-red-600" role="alert">{sourceVm.error}</p>
+          )}
+          {sourceVm.isLoading ? (
+            <LoadingSpinner message={t('source_admin.loading')} />
+          ) : sourceVm.selected ? (
+            <div className="border rounded p-4">
+              <div className="flex justify-between items-center mb-2">
+                <h3 className="font-semibold">{lang === 'fi' ? sourceVm.selected.title_fi : sourceVm.selected.title_en}</h3>
+                <button type="button" className="text-[12px] underline" onClick={sourceVm.closeSource}>
+                  {t('source_admin.back')}
+                </button>
+              </div>
+              <pre className="whitespace-pre-wrap text-[12px] max-h-[400px] overflow-auto">{sourceVm.selected.content}</pre>
+            </div>
+          ) : (
+            <SourceAdminList vm={sourceVm} lang={lang} />
+          )}
+        </section>
       </div>
     </div>
   );

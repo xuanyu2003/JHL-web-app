@@ -12,6 +12,7 @@ const chatRoutes = require('./routes/chatRoutes');
 const folderRoutes = require('./routes/folderRoutes');
 const lawSourceRoutes = require('./routes/lawSourceRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const sourceRoutes = require('./routes/sourceRoutes');
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use('/api/folders', verifyToken, folderRoutes);
 // Admin only (Firebase custom claim admin: true)
 app.use('/api/law-sources', verifyToken, requireAdmin, lawSourceRoutes);
 app.use('/api/admin', verifyToken, requireAdmin, adminRoutes);
+app.use('/api/sources', verifyToken, requireAdmin, sourceRoutes);
 
 // Unknown routes: JSON 404 instead of Express's default HTML page.
 app.use((req, res) => {

@@ -8,6 +8,8 @@ const ADMIN_ROUTES = [
   ['post', '/api/law-sources/upload'],
   ['delete', '/api/law-sources/upload'],
   ['get', '/api/admin/top-laws'],
+  ['get', '/api/sources'],
+  ['put', '/api/sources/any-id'],
 ];
 
 describe('admin role', () => {

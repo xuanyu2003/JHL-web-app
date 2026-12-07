@@ -145,5 +145,16 @@
     "no_folders": "Ei kansioita",
     "law_limit_warning": "Voit valita enintään {{max}} lakia.",
     "edit": "Muokkaa"
+  },
+  "source_admin": {
+    "title": "Lähteet",
+    "loading": "Ladataan lähteitä...",
+    "search_placeholder": "Hae otsikolla tai kategorialla...",
+    "count": "Näytetään {{shown}} / {{total}} lähdettä",
+    "empty": "Lähteitä ei löytynyt.",
+    "edit": "Muokkaa",
+    "back": "Takaisin listaan",
+    "status_active": "Aktiivinen",
+    "status_draft": "Luonnos"
   }
 }
